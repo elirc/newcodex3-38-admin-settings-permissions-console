@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  members   TeamMember[]
+  settings  Setting[]
+  audit     AuditEvent[]
+  createdAt DateTime @default(now())
+}
+
+model TeamMember {
+  id      String @id @default(cuid())
+  teamId  String
+  team    Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId  String
+  roleId  String
+  role    Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([teamId, userId])
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        String
+  permissions Permission[]
+  members     TeamMember[]
+}
+
+model Permission {
+  id       String @id @default(cuid())
+  roleId   String
+  role     Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  resource String
+  action   String
+
+  @@unique([roleId, resource, action])
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  key       String
+  value     Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@unique([teamId, key])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  actorId   String
+  action    String
+  payload   Json
+  createdAt DateTime @default(now())
+}
